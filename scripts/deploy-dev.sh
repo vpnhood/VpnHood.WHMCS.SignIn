@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 #
-# deploy-dev.sh — publish the vpnhoodsignin module to the dev WHMCS
-# (https://whmcs-dev.vpnhood.com), so testing always runs against the current
-# working tree.
+# deploy-dev.sh — publish the vpnhoodsignin module to the dev WHMCS, so testing
+# always runs against the current working tree.
 #
 # Usage:
 #   scripts/deploy-dev.sh
@@ -18,9 +17,9 @@
 #
 # Config (env vars, all optional):
 #   WHMCS_DEV_SSH_KEY   default <Vh root>/.user/ssh/ssh.openssh
-#   WHMCS_DEV_SSH_HOST  default whmcsdev@webhost-ftps.vpnhood.com
-#   WHMCS_DEV_WEBROOT   default /home/whmcsdev/web/whmcs-dev.vpnhood.com/public_html
-#   WHMCS_DEV_URL       default https://whmcs-dev.vpnhood.com
+#   WHMCS_DEV_SSH_HOST, WHMCS_DEV_WEBROOT, WHMCS_DEV_URL
+#                       default from <Vh root>/.user/whmcs/dev.env, which names the
+#                       dev server so this public repo never does (scripts/dev-server.sh)
 
 set -euo pipefail
 
@@ -28,10 +27,11 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 VH_ROOT="$(cd "$REPO_ROOT/.." && pwd)"
 
+. "$REPO_ROOT/scripts/dev-server.sh"  # the dev WHMCS's names, from <Vh root>/.user/whmcs/dev.env
 SSH_KEY="${WHMCS_DEV_SSH_KEY:-$VH_ROOT/.user/ssh/ssh.openssh}"
-SSH_HOST="${WHMCS_DEV_SSH_HOST:-whmcsdev@webhost-ftps.vpnhood.com}"
-WEBROOT="${WHMCS_DEV_WEBROOT:-/home/whmcsdev/web/whmcs-dev.vpnhood.com/public_html}"
-SITE_URL="${WHMCS_DEV_URL:-https://whmcs-dev.vpnhood.com}"
+SSH_HOST="$WHMCS_DEV_SSH_HOST"
+WEBROOT="$WHMCS_DEV_WEBROOT"
+SITE_URL="$WHMCS_DEV_URL"
 
 MODULE_REL="modules/addons/vpnhoodsignin"
 

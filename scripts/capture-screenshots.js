@@ -24,7 +24,10 @@ const { chromium } = require('playwright');
 const path = require('path');
 const fs = require('fs');
 
-const BASE = (process.env.WHMCS_URL || 'https://whmcs-dev.vpnhood.com').replace(/\/+$/, '');
+// The install to capture: capture-screenshots.ps1 passes it, as this public repo never names the
+// dev one. Its own host must not be legible in any shot (see assertClean).
+const BASE = (process.env.WHMCS_URL || '').replace(/\/+$/, '');
+const SOURCE_HOST = BASE ? new URL(BASE).hostname.toLowerCase() : '';
 const OUT = process.env.SHOT_DIR || path.join(__dirname, '..', 'docs', 'images');
 const USER = process.env.WHMCS_USER;
 const PASS = process.env.WHMCS_PASS;
@@ -79,7 +82,7 @@ async function redact(page) {
 }
 
 async function assertClean(page, selector, label) {
-  const leaked = await page.evaluate(({ sel, placeholder }) => {
+  const leaked = await page.evaluate(({ sel, placeholder, host }) => {
     const el = document.querySelector(sel);
     if (!el) return ['(element missing)'];
     // Only what is VISIBLE can reach the image. Hidden inputs (CSRF tokens and such)
@@ -101,9 +104,13 @@ async function assertClean(page, selector, label) {
     (hay.match(/\b[\w.+-]+@[\w.-]+\.\w{2,}\b/g) || [])
       .filter(a => !/@example\.(com|org|net)$/i.test(a))
       .forEach(a => bad.push('email:' + a));
-    if (/whmcs-dev|localhost|127\.0\.0\.1/i.test(hay)) bad.push('non-public host in frame');
+    // the capture source's own host, or its first label, and loopback
+    const lower = hay.toLowerCase();
+    if (lower.includes(host) || lower.includes(host.split('.')[0]) || /localhost|127\.0\.0\.1/i.test(hay)) {
+      bad.push('non-public host in frame');
+    }
     return bad;
-  }, { sel: selector, placeholder: CLIENT_ID_PLACEHOLDER });
+  }, { sel: selector, placeholder: CLIENT_ID_PLACEHOLDER, host: SOURCE_HOST });
 
   if (leaked.length) {
     console.log(`    !! ${label}: REVIEW BEFORE COMMITTING -> ${leaked.join(', ')}`);
@@ -146,8 +153,8 @@ async function passSudo(page) {
 }
 
 (async () => {
-  if (!USER || !PASS) {
-    console.error('WHMCS_USER and WHMCS_PASS must be set — run scripts/capture-screenshots.ps1');
+  if (!BASE || !USER || !PASS) {
+    console.error('WHMCS_URL, WHMCS_USER and WHMCS_PASS must be set — run scripts/capture-screenshots.ps1');
     process.exit(1);
   }
   fs.mkdirSync(OUT, { recursive: true });

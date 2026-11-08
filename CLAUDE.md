@@ -76,12 +76,11 @@ target install. Dev box only.
 ## Dev server & credentials
 
 - Credentials live outside the repo: the SSH key at `<Vh root>/.user/ssh/ssh.openssh`
-  (`ssh.ppk`, `ssh.pub` beside it). Admin logins are at
-  `<Vh root>/.user/account-dev.vpnhood.com/secrets.json`, the same `.user/<host>/`
-  convention the sibling `VpnHood.WHMCS` repo uses.
-- Dev WHMCS: `ssh -i <Vh root>/.user/ssh/ssh.openssh whmcsdev@webhost-ftps.vpnhood.com`,
-  web root `/home/whmcsdev/web/whmcs-dev.vpnhood.com/public_html`, site
-  `https://whmcs-dev.vpnhood.com`.
+  (`ssh.ppk`, `ssh.pub` beside it).
+- This repo is public and never names the dev WHMCS: no host, SSH user, folder or address, in
+  code, tests or docs. They live in `<Vh root>/.user/whmcs/dev.env` (SSH login, web root, site,
+  and the secrets file holding the admin logins), which `scripts/dev-server.sh` reads; the PHP
+  tests find the web root on the box.
 - The WHMCS core is ionCube-encoded — you cannot read its logic. Templates, language files
   and JavaScript **are** plaintext and are where the real answers live.
 - The real login page is `index.php?rp=/login`; `login.php` 302-redirects away.
