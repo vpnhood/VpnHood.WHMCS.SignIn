@@ -16,8 +16,7 @@
 # shared-hooks "two files declaring the same function fatals the site" hazard.
 #
 # Config (env vars, all optional):
-#   WHMCS_DEV_SSH_KEY   default <Vh root>/.user/ssh/ssh.openssh
-#   WHMCS_DEV_SSH_HOST, WHMCS_DEV_WEBROOT, WHMCS_DEV_URL
+#   WHMCS_DEV_SSH_HOST, WHMCS_DEV_SSH_KEY, WHMCS_DEV_WEBROOT, WHMCS_DEV_URL
 #                       default from <Vh root>/.user/whmcs/dev.env, which names the
 #                       dev server so this public repo never does (scripts/dev-server.sh)
 
@@ -28,7 +27,7 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 VH_ROOT="$(cd "$REPO_ROOT/.." && pwd)"
 
 . "$REPO_ROOT/scripts/dev-server.sh"  # the dev WHMCS's names, from <Vh root>/.user/whmcs/dev.env
-SSH_KEY="${WHMCS_DEV_SSH_KEY:-$VH_ROOT/.user/ssh/ssh.openssh}"
+SSH_KEY="$WHMCS_DEV_SSH_KEY"
 SSH_HOST="$WHMCS_DEV_SSH_HOST"
 WEBROOT="$WHMCS_DEV_WEBROOT"
 SITE_URL="$WHMCS_DEV_URL"

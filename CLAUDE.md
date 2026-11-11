@@ -75,11 +75,9 @@ target install. Dev box only.
 
 ## Dev server & credentials
 
-- Credentials live outside the repo: the SSH key at `<Vh root>/.user/ssh/ssh.openssh`
-  (`ssh.ppk`, `ssh.pub` beside it).
 - This repo is public and never names the dev WHMCS: no host, SSH user, folder or address, in
-  code, tests or docs. They live in `<Vh root>/.user/whmcs/dev.env` (SSH login, web root, site,
-  and the secrets file holding the admin logins), which `scripts/dev-server.sh` reads; the PHP
+  code, tests or docs. They live in `<Vh root>/.user/whmcs/dev.env` (SSH login and key, web root,
+  site, and the secrets file holding the admin logins), which `scripts/dev-server.sh` reads; the PHP
   tests find the web root on the box.
 - The WHMCS core is ionCube-encoded — you cannot read its logic. Templates, language files
   and JavaScript **are** plaintext and are where the real answers live.
