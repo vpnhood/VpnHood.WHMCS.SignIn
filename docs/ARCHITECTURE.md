@@ -121,12 +121,20 @@ never reaches `tblemails`, which is why the integration test asserts against
 ### Sessions — `CreateSsoToken`
 
 Sign-in is `localAPI('CreateSsoToken', ['client_id' => …, 'destination' =>
-'sso:custom_redirect', 'sso_redirect_path' => '/clientarea.php'])`, which returns a
+'sso:custom_redirect', 'sso_redirect_path' => 'clientarea.php'])`, which returns a
 `redirect_url` the browser follows. Verified working with **no admin username**.
 
 `destination` is picky: `sso:custom_redirect` and omitting it both work; the
 `clientarea:*` values that appear in older documentation return *"Invalid destination"* on
 WHMCS 9.0.
+
+Where the session lands is `sso_redirect_path`, relative to the System URL (a leading slash
+gives `https://site//clientarea.php`): the client area, or `cart.php?a=checkout`
+when the button was on the cart or the checkout (`viewcart`), so a buyer goes on with the
+order; the cart is in the PHP session and survives the sign-in. The button posts a
+**name** (`landing=checkout`), never a path, and `SignInGate::landingPath()` maps it through
+the `LANDINGS` list: an unknown name lands in the client area, so a posted value cannot send
+anyone off the site.
 
 Because this bypasses WHMCS's own login form, **an account with `tblusers.second_factor`
 set is refused** and sent to the password form, where WHMCS runs its own challenge. If
@@ -288,7 +296,7 @@ script that builds its DOM at runtime, since nothing may be visible markup insid
 | Suite | Needs | Covers |
 |---|---|---|
 | `tests/unit/run.php` | a `php` binary | The whole token trust boundary, every negative case, against a generated key. No WHMCS, no network |
-| `tests/integration/signin.test.sh` | SSH to the dev WHMCS | Create / link / returning sign-in / Inactive and Closed clients / the email confirmation / 2FA refusal / custom field, through real `localAPI`, then deletes what it made |
+| `tests/integration/signin.test.sh` | SSH to the dev WHMCS | Create / link / returning sign-in / where it lands / Inactive and Closed clients / the email confirmation / 2FA refusal / custom field, through real `localAPI`, then deletes what it made |
 
 The unit runner resolves an `openssl.cnf` itself — Windows PHP ships one without pointing
 OpenSSL at it, and `putenv('OPENSSL_CONF=…')` is too late by the time the extension loads,

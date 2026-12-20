@@ -107,6 +107,8 @@ add_hook('ClientAreaHeadOutput', 1, function (array $vars) {
             'nonce'      => $_SESSION['vpnhoodsignin_nonce'],
             'endpoint'   => '/modules/addons/' . SignInGate::MODULE . '/api.php',
             'placements' => $settings['placements'],
+            // The cart and the checkout: a buyer who signs in there goes on with the order.
+            'landing'    => in_array('viewcart', vpnhoodsignin_pageIdentifiers($vars), true) ? 'checkout' : '',
             'locale'     => SignInGate::buttonLocale(),
             // The theme draws these around WHMCS's own provider block and takes
             // them away with it. "or" is WHMCS's own string so it follows the
@@ -221,6 +223,7 @@ function vpnhoodsignin_buttonScript(string $configJson): string
         var body = new URLSearchParams();
         body.append('id_token', credentialResponse.credential);
         body.append('nonce', cfg.nonce);
+        if (cfg.landing) { body.append('landing', cfg.landing); }
 
         fetch(cfg.endpoint, {
             method: 'POST',

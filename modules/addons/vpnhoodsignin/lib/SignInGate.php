@@ -40,6 +40,15 @@ class SignInGate
      */
     public const UNANSWERED = '-- Please choose --';
 
+    /**
+     * Where a sign-in lands. The button names one of these, never a path, so a
+     * posted value cannot send anyone elsewhere: an unknown name is the client area.
+     * A sign-in from the checkout goes back to it, the cart still in the session.
+     * Paths are relative to the System URL: WHMCS joins the two with a slash.
+     */
+    public const LANDINGS = ['checkout' => 'cart.php?a=checkout'];
+    public const LANDING_DEFAULT = 'clientarea.php';
+
     /** Pages that stay reachable while the ask-once gate holds someone. */
     private const ALWAYS_ALLOWED = ['logout', 'verifyemail', 'password-reset', 'pwreset'];
 
@@ -73,6 +82,12 @@ class SignInGate
 
     /** Which surrounding markup to draw. See vpnhoodsignin_buttonScript(). */
     private const STYLES = ['plain', 'login', 'register'];
+
+    /** The path a sign-in lands on, for the name the button posted. */
+    public static function landingPath(string $name): string
+    {
+        return self::LANDINGS[$name] ?? self::LANDING_DEFAULT;
+    }
 
     /**
      * Addon settings as WHMCS stored them in tbladdonmodules.

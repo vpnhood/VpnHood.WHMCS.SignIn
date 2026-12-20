@@ -4,7 +4,7 @@
  * VpnHood! Sign-In — the endpoint the sign-in button posts to.
  *
  *   POST https://<whmcs>/modules/addons/vpnhoodsignin/api.php
- *   body: id_token=<Google credential JWT>&nonce=<per-session nonce>
+ *   body: id_token=<Google credential JWT>&nonce=<per-session nonce>[&landing=checkout]
  *
  * Answers JSON:
  *   { "status": "logged_in",  "redirectUrl": "..." }   sign in and follow the URL
@@ -116,8 +116,12 @@ try {
     ]);
 }
 
+// A name the button posted; anything else, an array too, lands in the client area.
+$landing = $_POST['landing'] ?? '';
+$landingPath = SignInGate::landingPath(is_string($landing) ? $landing : '');
+
 try {
-    $result = (new AccountLinker())->signIn($identity);
+    $result = (new AccountLinker($landingPath))->signIn($identity);
 } catch (\Throwable $e) {
     SignInGate::log('api.signInFailed', ['email' => $identity['email']], $e->getMessage());
     vpnhoodsignin_respond(500, [

@@ -41,7 +41,8 @@ This addon replaces that flow entirely:
    Client ID**, and that the **nonce is this session's**. A token signed by Google but minted
    for a different app, or for a different sign-in, is refused.
 5. It creates or links the account, then mints the session with WHMCS's own
-   `CreateSsoToken`.
+   `CreateSsoToken`. The client lands in the client area, or back on the checkout when the
+   button was there, with the order still in the cart.
 6. The new client gets the normal **welcome** mail, but **not** the "Email Address
    Verification" one — Google already proved the mailbox, and the account is marked
    verified on the spot.

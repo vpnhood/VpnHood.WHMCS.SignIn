@@ -39,6 +39,11 @@ class AccountLinker
     public const STATUS_TWO_FACTOR = 'two_factor';
     public const STATUS_REFUSED    = 'refused';
 
+    /** @param string $landingPath where the session lands, from SignInGate::landingPath() */
+    public function __construct(private string $landingPath = SignInGate::LANDING_DEFAULT)
+    {
+    }
+
     /**
      * @param array{subject:string, email:string, firstName:string, lastName:string, claims:array} $identity
      * @return array{status:string, redirectUrl?:string, message?:string, clientId?:int, created?:bool}
@@ -237,7 +242,7 @@ class AccountLinker
         $result = localAPI('CreateSsoToken', [
             'client_id'         => $clientId,
             'destination'       => 'sso:custom_redirect',
-            'sso_redirect_path' => '/clientarea.php',
+            'sso_redirect_path' => $this->landingPath,
         ]);
 
         if (($result['result'] ?? '') !== 'success' || ($result['redirect_url'] ?? '') === '') {

@@ -263,6 +263,34 @@ check('no second client was created', (int) Capsule::table('tblclients')->count(
 check('no duplicate link row', (int) Capsule::table('tblauthn_account_links')
     ->where('provider', GoogleToken::PROVIDER)->where('remote_user_id', $newSubject)->count() === 1);
 
+// ------------------------------------------------------- where a sign-in lands
+
+echo "\n== where a sign-in lands ==\n";
+
+/** Where the sign-in link sends the browser: its redirect, not followed. */
+function landingOf(string $ssoUrl): string
+{
+    $curl = curl_init($ssoUrl);
+    curl_setopt_array($curl, [CURLOPT_RETURNTRANSFER => true, CURLOPT_HEADER => true, CURLOPT_FOLLOWLOCATION => false,
+        CURLOPT_TIMEOUT => 30]);
+    $response = (string) curl_exec($curl);
+    curl_close($curl);
+
+    return preg_match('/^Location:\s*(\S+)/mi', $response, $m) ? (string) parse_url($m[1], PHP_URL_PATH)
+        . (parse_url($m[1], PHP_URL_QUERY) ? '?' . parse_url($m[1], PHP_URL_QUERY) : '') : '';
+}
+
+check('the checkout is a landing a button may name', SignInGate::landingPath('checkout') === 'cart.php?a=checkout');
+check('an unknown name lands in the client area', SignInGate::landingPath('https://example.test/') === SignInGate::LANDING_DEFAULT);
+check('no name lands in the client area', SignInGate::landingPath('') === 'clientarea.php');
+
+$fromCheckout = (new AccountLinker(SignInGate::landingPath('checkout')))->signIn($identity);
+$landing = landingOf((string) ($fromCheckout['redirectUrl'] ?? ''));
+check('a sign-in from the checkout goes back to the checkout', $landing === '/cart.php?a=checkout', "landed on '$landing'");
+$fromLogin = (new AccountLinker())->signIn($identity);
+$landing = landingOf((string) ($fromLogin['redirectUrl'] ?? ''));
+check('a sign-in from anywhere else goes to the client area', $landing === '/clientarea.php', "landed on '$landing'");
+
 // ------------------------------------------------- existing email, new Google
 
 echo "\n== a different Google account on an address WHMCS already knows ==\n";
