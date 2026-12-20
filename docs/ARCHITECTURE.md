@@ -133,6 +133,17 @@ set is refused** and sent to the password form, where WHMCS runs its own challen
 `userHasTwoFactor()` cannot read the column it returns `true` — unreadable state must never
 silently downgrade someone's security.
 
+### Closed accounts — `clientIsOpen()`
+
+An address WHMCS already knows is linked whatever its client's status, except `Closed`: that
+one is refused and told so. **`Inactive` is not closed.** WHMCS's automation gives it to every
+client with no active service, which is most of an install, and WHMCS still signs those
+clients in with their password; a test for `Active` turns all of them away at their first
+Google sign-in.
+
+An identity that is already linked needs no check of ours: `CreateSsoToken` mints no session
+for a Closed client, so it gets the generic refusal.
+
 ### Storage — none of our own
 
 | What | Where | Why |
@@ -252,7 +263,7 @@ script that builds its DOM at runtime, since nothing may be visible markup insid
 | Suite | Needs | Covers |
 |---|---|---|
 | `tests/unit/run.php` | a `php` binary | The whole token trust boundary, every negative case, against a generated key. No WHMCS, no network |
-| `tests/integration/signin.test.sh` | SSH to the dev WHMCS | Create / link / returning sign-in / 2FA refusal / custom field, through real `localAPI`, then deletes what it made |
+| `tests/integration/signin.test.sh` | SSH to the dev WHMCS | Create / link / returning sign-in / Inactive and Closed clients / 2FA refusal / custom field, through real `localAPI`, then deletes what it made |
 
 The unit runner resolves an `openssl.cnf` itself — Windows PHP ships one without pointing
 OpenSSL at it, and `putenv('OPENSSL_CONF=…')` is too late by the time the extension loads,

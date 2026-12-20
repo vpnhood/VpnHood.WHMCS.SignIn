@@ -100,7 +100,7 @@ class AccountLinker
             return ['status' => self::STATUS_REFUSED, 'message' => $this->genericRefusal()];
         }
 
-        if (!$this->clientIsActive($clientId)) {
+        if (!$this->clientIsOpen($clientId)) {
             return [
                 'status'  => self::STATUS_REFUSED,
                 'message' => 'This account is closed. Please contact support.',
@@ -351,10 +351,17 @@ class AccountLinker
         }
     }
 
-    private function clientIsActive(int $clientId): bool
+    /**
+     * Only a Closed client is closed. WHMCS marks a client with no active service
+     * Inactive and still signs it in with its password, so Inactive is let in here
+     * too: testing for Active would turn away most of an install's clients.
+     */
+    private function clientIsOpen(int $clientId): bool
     {
         try {
-            return (string) Capsule::table('tblclients')->where('id', $clientId)->value('status') === 'Active';
+            $status = Capsule::table('tblclients')->where('id', $clientId)->value('status');
+
+            return $status !== null && (string) $status !== 'Closed';
         } catch (\Throwable $e) {
             return false;
         }

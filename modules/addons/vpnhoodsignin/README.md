@@ -26,6 +26,7 @@ This addon replaces that flow entirely:
 |---|---|---|
 | An address WHMCS has never seen | "Link Initiated!" dead end | Account created, signed in |
 | An address that already has an account | "Link Initiated!" dead end | Linked, owner notified, signed in |
+| An address whose account is **Closed** | "Link Initiated!" dead end | **Refused** — told the account is closed |
 | An already-linked Google account | Signed in | Signed in |
 | An account with two-factor enabled | 2FA challenge | **Refused** — told to use their password |
 
@@ -138,6 +139,9 @@ hardcoded one silently disables the feature on any install where it does not mat
 - **Linking an existing address is safe** because the token carries a Google-*verified*
   email — the same proof of mailbox ownership a password reset requires. With
   *Link and notify* the owner is emailed when it happens.
+- **Only a Closed account is refused as closed.** An *Inactive* one is linked and signed in
+  like any other: WHMCS gives that status to every client with no active service, and still
+  signs those clients in with their password.
 - **A per-session nonce is bound into the token itself.** It is handed to Google when the
   button is initialised, so it comes back as a signed claim that whoever posts the token
   cannot choose. That is what makes a captured ID token useless to anyone else: without it,

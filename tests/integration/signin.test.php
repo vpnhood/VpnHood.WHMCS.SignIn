@@ -14,7 +14,8 @@
  * proves the WHMCS half: that a required custom field does not block AddClient,
  * that the link lands in tblauthn_account_links, that a second sign-in reuses
  * the account instead of duplicating it, and that an address WHMCS already
- * knows gets linked rather than re-registered.
+ * knows gets linked rather than re-registered, an Inactive client like any
+ * other and only a Closed one refused.
  *
  * WARNING: creates and deletes real clients on the target WHMCS. Point it at
  * the dev box only.
@@ -276,6 +277,55 @@ check('it links rather than registers', ($linked['created'] ?? true) === false);
 check('it resolves to the same client', (int) ($linked['clientId'] ?? 0) === $clientId);
 check('the second Google identity is now linked too', Capsule::table('tblauthn_account_links')
     ->where('provider', GoogleToken::PROVIDER)->where('remote_user_id', $otherSubject)->exists());
+
+// ------------------------------------------- a known address, by client status
+
+echo "\n== a known address whose client has no active service, or is closed ==\n";
+
+// Inactive is WHMCS's own mark for a client with no active service: its automation
+// sets it on most of an install's clients, and they still sign in with a password.
+localAPI('UpdateClient', ['clientid' => $clientId, 'status' => 'Inactive']);
+check('premise: the client reads Inactive',
+    (string) Capsule::table('tblclients')->where('id', $clientId)->value('status') === 'Inactive');
+
+$inactiveSubject = '7' . random_int(100000000, 999999999) . random_int(100000, 999999);
+$createdSubjects[] = $inactiveSubject;
+$inactiveIdentity = $identity;
+$inactiveIdentity['subject'] = $inactiveSubject;
+
+$inactive = $linker->signIn($inactiveIdentity);
+check('an Inactive client is linked and signed in',
+    ($inactive['status'] ?? '') === AccountLinker::STATUS_LOGGED_IN, json_encode($inactive));
+check('it resolves to the same client', (int) ($inactive['clientId'] ?? 0) === $clientId);
+check('its Google identity is linked', Capsule::table('tblauthn_account_links')
+    ->where('provider', GoogleToken::PROVIDER)->where('remote_user_id', $inactiveSubject)->exists());
+
+localAPI('UpdateClient', ['clientid' => $clientId, 'status' => 'Closed']);
+check('premise: the client reads Closed',
+    (string) Capsule::table('tblclients')->where('id', $clientId)->value('status') === 'Closed');
+
+$closedSubject = '6' . random_int(100000000, 999999999) . random_int(100000, 999999);
+$createdSubjects[] = $closedSubject;
+$closedIdentity = $identity;
+$closedIdentity['subject'] = $closedSubject;
+
+$closed = $linker->signIn($closedIdentity);
+check('a Closed client is refused, and told so',
+    ($closed['status'] ?? '') === AccountLinker::STATUS_REFUSED
+        && strpos((string) ($closed['message'] ?? ''), 'This account is closed') === 0, json_encode($closed));
+check('no redirect URL is handed out for a Closed client', empty($closed['redirectUrl']));
+check('the refused Google identity is not linked', !Capsule::table('tblauthn_account_links')
+    ->where('provider', GoogleToken::PROVIDER)->where('remote_user_id', $closedSubject)->exists());
+
+// No check of ours stands on this path: WHMCS itself mints no session for a Closed client.
+$closedLinked = $linker->signIn($identity);
+check('an identity already linked to the Closed client is refused too',
+    ($closedLinked['status'] ?? '') === AccountLinker::STATUS_REFUSED && empty($closedLinked['redirectUrl']),
+    json_encode($closedLinked));
+
+localAPI('UpdateClient', ['clientid' => $clientId, 'status' => 'Active']);
+check('premise: the client reads Active again',
+    (string) Capsule::table('tblclients')->where('id', $clientId)->value('status') === 'Active');
 
 // -------------------------------------------------------- two-factor refusal
 
