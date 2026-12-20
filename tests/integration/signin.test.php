@@ -91,7 +91,7 @@ $realClientId = Capsule::table('tbladdonmodules')
 $settings = [
     'Enabled'               => 'on',
     'GoogleClientId'        => 'integration-test.apps.googleusercontent.com',
-    'ButtonPages'           => 'login,register,cart',
+    'ButtonPages'           => 'login,register,clientregister,viewcart',
     'ButtonSelectors'       => '',
     'ExistingAccountAction' => SignInGate::EXISTING_LINK_NOTIFY,
     'CustomFieldName'       => 'How did you hear about us?',
@@ -211,6 +211,9 @@ $link = Capsule::table('tblauthn_account_links')
     ->where('provider', GoogleToken::PROVIDER)->where('remote_user_id', $newSubject)->first();
 check('the Google link was stored', $link !== null);
 check('the link points at the new user', $link && (int) $link->user_id === $userId);
+$storedClaims = $link ? json_decode((string) $link->metadata, true) : null;
+check('the link keeps Google\'s claims as one JSON object, as WHMCS stores them',
+    is_array($storedClaims) && ($storedClaims['email'] ?? '') === $newEmail, substr((string) ($link->metadata ?? ''), 0, 60));
 
 $fieldValue = SignInGate::customFieldValue($clientId);
 check('the required custom field was populated', $fieldValue === 'Other', "got '$fieldValue'");

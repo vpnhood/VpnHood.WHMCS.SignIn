@@ -339,6 +339,9 @@ class AccountLinker
                 foreach ($row as $column => $value) {
                     $link->{$column} = $value;
                 }
+                // The model casts metadata to an array and encodes it itself: given the
+                // JSON string of the plain insert, it would store JSON inside a JSON string.
+                $link->metadata = $identity['claims'];
                 $link->save();
 
                 return;

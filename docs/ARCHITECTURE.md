@@ -173,6 +173,11 @@ Writing the link uses WHMCS's `AccountLink` model with **per-attribute assignmen
 *"Add [provider] to fillable property"*. A Capsule insert is the fallback, and a duplicate
 key is treated as success (a concurrent request wrote the row we wanted).
 
+The claims go to the model as an **array**: it casts `metadata` to an array and encodes it
+itself, so a JSON string given there is stored as JSON inside a JSON string. Only the Capsule
+fallback writes the JSON string. Links made before this was fixed hold the doubled form, so a
+reader of `metadata` decodes a second time when the first decode gives a string.
+
 ## Where the button goes
 
 The theme puts WHMCS's own provider block in two different places, with different
@@ -193,6 +198,13 @@ the theme's CSS instead of an inline approximation that drifts on the next resty
 
 A line with no pipes is read as a bare selector at `before`, which is the format the old
 `ButtonSelectors` setting used; that key is still read when `ButtonPlacements` is empty.
+
+**No placement, no button.** A page in `ButtonPages` where no line matches gets nothing.
+There used to be a fallback to the top of the page, which put a lone button above the header
+on pages with no sign-in form: `document.querySelector()` with a selector list returns the
+first match in document order, and `body` always comes first. Keep `ButtonPages` to the
+pages that have a form: `cart` names every `cart.php` page, the product pages too, while
+`viewcart` is the cart and the checkout.
 
 Beware `#login` in lagom2: it is the **submit button**, not a container. It was in the old
 default list, and matching it put the panel inside the form.

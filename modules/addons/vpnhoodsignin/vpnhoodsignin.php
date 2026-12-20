@@ -66,8 +66,9 @@ function vpnhoodsignin_config(): array
                 'FriendlyName' => 'Show Button On',
                 'Type'         => 'text',
                 'Size'         => '40',
-                'Description'  => 'Comma-separated page identifiers that get the button. Matched against the page filename AND its template name, because WHMCS routes some pages through index.php (the login page reports filename <code>index</code>, template <code>login</code>). Defaults to <code>login,register,cart,clientregister,viewcart</code>.',
-                'Default'      => 'login,register,cart,clientregister,viewcart',
+                'Description'  => 'Comma-separated page identifiers that get the button. Matched against the page filename AND its template name, because WHMCS routes some pages through index.php (the login page reports filename <code>index</code>, template <code>login</code>). Defaults to <code>login,register,clientregister,viewcart</code>. A page with no place for the button gets none: '
+                    . '<code>cart</code> would name every cart page, the product pages too, while <code>viewcart</code> is the cart and the checkout.',
+                'Default'      => 'login,register,clientregister,viewcart',
             ],
             'ButtonPlacements' => [
                 'FriendlyName' => 'Button Placement',

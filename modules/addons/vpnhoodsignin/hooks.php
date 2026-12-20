@@ -174,14 +174,9 @@ function vpnhoodsignin_buttonScript(string $configJson): string
             if (at && at.parentNode) { spec = cfg.placements[i]; break; }
             at = null;
         }
-        if (!spec) {
-            // Nothing matched. Fall back to the top of the main content rather
-            // than rendering nothing - a button in an odd place still signs
-            // people in, and it is visible enough to get reported.
-            at = document.querySelector('main, #main-body, .main-content, body');
-            if (!at) { return null; }
-            spec = {position: 'prepend', style: 'plain'};
-        }
+        // No place of its own on this page: no button. A fallback spot put it
+        // alone above the page's header, on pages with no sign-in form at all.
+        if (!spec) { return null; }
 
         mount = document.createElement('div');
         mount.id = 'vpnhoodsignin-mount';
