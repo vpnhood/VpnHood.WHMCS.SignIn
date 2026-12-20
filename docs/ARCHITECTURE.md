@@ -144,6 +144,19 @@ Google sign-in.
 An identity that is already linked needs no check of ours: `CreateSsoToken` mints no session
 for a Closed client, so it gets the generic refusal.
 
+### Google's proof as the email confirmation — `confirmAddress()`
+
+A sign-in that succeeds marks the login's address verified (`setEmailVerificationCompleted()`),
+on a first link and on every later sign-in. Google has just proved the mailbox, so WHMCS's
+banner and mail asking for the same proof, and `vpnhoodverify`'s gate, have nothing left to
+ask. Two limits:
+
+- **Only after the session is minted.** A sign-in refused for two-factor or a Closed client
+  changes nothing on the account.
+- **Only while the login still has the address Google verified.** A login may move to another
+  address after its link is made, and WHMCS clears its confirmation then. The linked Google
+  account still signs it in, but proves nothing about the new address.
+
 ### Storage — none of our own
 
 | What | Where | Why |
@@ -263,7 +276,7 @@ script that builds its DOM at runtime, since nothing may be visible markup insid
 | Suite | Needs | Covers |
 |---|---|---|
 | `tests/unit/run.php` | a `php` binary | The whole token trust boundary, every negative case, against a generated key. No WHMCS, no network |
-| `tests/integration/signin.test.sh` | SSH to the dev WHMCS | Create / link / returning sign-in / Inactive and Closed clients / 2FA refusal / custom field, through real `localAPI`, then deletes what it made |
+| `tests/integration/signin.test.sh` | SSH to the dev WHMCS | Create / link / returning sign-in / Inactive and Closed clients / the email confirmation / 2FA refusal / custom field, through real `localAPI`, then deletes what it made |
 
 The unit runner resolves an `openssl.cnf` itself — Windows PHP ships one without pointing
 OpenSSL at it, and `putenv('OPENSSL_CONF=…')` is too late by the time the extension loads,

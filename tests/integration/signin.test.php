@@ -327,6 +327,50 @@ localAPI('UpdateClient', ['clientid' => $clientId, 'status' => 'Active']);
 check('premise: the client reads Active again',
     (string) Capsule::table('tblclients')->where('id', $clientId)->value('status') === 'Active');
 
+// ------------------------------------ Google's proof as the email confirmation
+
+echo "\n== Google's proof stands for the email confirmation ==\n";
+
+// email_verified_at is WHMCS's own mark, and no API takes it back: the fixture writes it.
+$unconfirm = fn () => Capsule::table('tblusers')->where('id', $userId)->update(['email_verified_at' => null]);
+$isConfirmed = fn () => Capsule::table('tblusers')->where('id', $userId)->whereNotNull('email_verified_at')->exists();
+
+$unconfirm();
+check('premise: the address reads unconfirmed', !$isConfirmed());
+$linker->signIn($identity);
+check('a returning Google sign-in confirms the address', $isConfirmed());
+check('the activity log says so', Capsule::table('tblactivitylog')->where('userid', $clientId)
+    ->where('description', 'like', 'VpnHood Sign-In: Google sign-in confirmed the email address%')->exists());
+
+$unconfirm();
+$confirmSubject = '5' . random_int(100000000, 999999999) . random_int(100000, 999999);
+$createdSubjects[] = $confirmSubject;
+$confirmIdentity = $identity;
+$confirmIdentity['subject'] = $confirmSubject;
+$linker->signIn($confirmIdentity);
+check('linking a Google account to a known address confirms it', $isConfirmed());
+
+// A refused sign-in must change nothing on the account.
+$unconfirm();
+localAPI('UpdateClient', ['clientid' => $clientId, 'status' => 'Closed']);
+$linker->signIn($identity);
+check('a sign-in refused for a Closed client leaves the address unconfirmed', !$isConfirmed());
+localAPI('UpdateClient', ['clientid' => $clientId, 'status' => 'Active']);
+
+Capsule::table('tblusers')->where('id', $userId)->update(['second_factor' => 'TotpAuth']);
+$linker->signIn($identity);
+check('a sign-in refused for two-factor leaves the address unconfirmed', !$isConfirmed());
+Capsule::table('tblusers')->where('id', $userId)->update(['second_factor' => '']);
+
+// The login moved to another address after the link was made: Google proved the old one.
+$movedEmail = "signin-moved-$suffix@vpnhood.test";
+Capsule::table('tblusers')->where('id', $userId)->update(['email' => $movedEmail]);
+$moved = $linker->signIn($identity);
+check('a login whose address changed since the link is still signed in',
+    ($moved['status'] ?? '') === AccountLinker::STATUS_LOGGED_IN, json_encode(array_diff_key($moved, ['redirectUrl' => 1])));
+check('…and its new address stays unconfirmed', !$isConfirmed());
+Capsule::table('tblusers')->where('id', $userId)->update(['email' => $newEmail]);
+
 // -------------------------------------------------------- two-factor refusal
 
 echo "\n== an account protected by WHMCS two-factor ==\n";

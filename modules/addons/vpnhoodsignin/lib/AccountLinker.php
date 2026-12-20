@@ -59,7 +59,7 @@ class AccountLinker
                 return ['status' => self::STATUS_REFUSED, 'message' => $this->genericRefusal()];
             }
 
-            return $this->completeSignIn($clientId, $linkedUserId, false);
+            return $this->completeSignIn($clientId, $linkedUserId, false, $email);
         }
 
         $existingUserId = $this->userIdForEmail($email);
@@ -114,7 +114,7 @@ class AccountLinker
         }
         $this->logActivity($clientId, 'VpnHood Sign-In: Google account linked to client #' . $clientId);
 
-        return $this->completeSignIn($clientId, $userId, false);
+        return $this->completeSignIn($clientId, $userId, false, $identity['email']);
     }
 
     // ------------------------------------------------------------ brand new
@@ -207,7 +207,7 @@ class AccountLinker
         }
         $this->logActivity($clientId, 'VpnHood Sign-In: client #' . $clientId . ' created from Google sign-in');
 
-        return $this->completeSignIn($clientId, $userId, true);
+        return $this->completeSignIn($clientId, $userId, true, $identity['email']);
     }
 
     // --------------------------------------------------------------- log in
@@ -220,9 +220,10 @@ class AccountLinker
      * factor, so those accounts are refused here and sent to the password form,
      * where WHMCS runs its own challenge.
      *
+     * @param string $provenEmail the address Google verified for this sign-in
      * @return array{status:string, redirectUrl?:string, message?:string, clientId?:int, created?:bool}
      */
-    private function completeSignIn(int $clientId, int $userId, bool $created): array
+    private function completeSignIn(int $clientId, int $userId, bool $created, string $provenEmail): array
     {
         if ($userId > 0 && $this->userHasTwoFactor($userId)) {
             return [
@@ -252,12 +253,40 @@ class AccountLinker
             ];
         }
 
+        // Only now that the session is certain: a refused sign-in changes nothing on the account.
+        $this->confirmAddress($clientId, $userId, $provenEmail);
+
         return [
             'status'      => self::STATUS_LOGGED_IN,
             'redirectUrl' => (string) $result['redirect_url'],
             'clientId'    => $clientId,
             'created'     => $created,
         ];
+    }
+
+    /**
+     * Google's proof of the mailbox stands for WHMCS's own email confirmation. Without
+     * it, a client this very proof has just signed in is asked to confirm the same
+     * address by mail, and vpnhoodverify, where installed, holds them until they do.
+     *
+     * Only while the login still has the address Google verified: it may have changed
+     * since the link was made, and then nothing proves the new one.
+     */
+    private function confirmAddress(int $clientId, int $userId, string $provenEmail): void
+    {
+        try {
+            $user = $userId > 0 ? \WHMCS\User\User::find($userId) : null;
+            if ($user === null || (bool) $user->emailVerified()
+                || strtolower(trim((string) $user->email)) !== strtolower(trim($provenEmail))) {
+                return;
+            }
+
+            $user->setEmailVerificationCompleted();
+            $this->logActivity($clientId, 'VpnHood Sign-In: Google sign-in confirmed the email address of client #' . $clientId);
+        } catch (\Throwable $e) {
+            // The client is signed in either way; WHMCS then asks for the confirmation itself.
+            SignInGate::log('confirmAddress.failed', ['clientId' => $clientId], $e->getMessage());
+        }
     }
 
     // -------------------------------------------------------------- storage

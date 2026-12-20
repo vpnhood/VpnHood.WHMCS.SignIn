@@ -25,7 +25,7 @@ This addon replaces that flow entirely:
 | Google returns | WHMCS today | With this addon |
 |---|---|---|
 | An address WHMCS has never seen | "Link Initiated!" dead end | Account created, signed in |
-| An address that already has an account | "Link Initiated!" dead end | Linked, owner notified, signed in |
+| An address that already has an account | "Link Initiated!" dead end | Linked, email marked verified, owner notified, signed in |
 | An address whose account is **Closed** | "Link Initiated!" dead end | **Refused** — told the account is closed |
 | An already-linked Google account | Signed in | Signed in |
 | An account with two-factor enabled | 2FA challenge | **Refused** — told to use their password |
@@ -45,6 +45,9 @@ This addon replaces that flow entirely:
 6. The new client gets the normal **welcome** mail, but **not** the "Email Address
    Verification" one — Google already proved the mailbox, and the account is marked
    verified on the spot.
+7. An account that existed before is marked verified the same way, each time Google signs
+   it in, while its login still has the address Google verified. It is never asked to
+   confirm by mail what Google has just proved.
 
 The browser is never trusted with anything except that token, and the token is only
 believed once every check above passes.
@@ -139,6 +142,9 @@ hardcoded one silently disables the feature on any install where it does not mat
 - **Linking an existing address is safe** because the token carries a Google-*verified*
   email — the same proof of mailbox ownership a password reset requires. With
   *Link and notify* the owner is emailed when it happens.
+- **A sign-in that succeeds stands for the email verification; a refused one changes
+  nothing.** The address is marked verified only once the session exists, so a sign-in
+  refused for two-factor or a Closed account leaves the account as it was.
 - **Only a Closed account is refused as closed.** An *Inactive* one is linked and signed in
   like any other: WHMCS gives that status to every client with no active service, and still
   signs those clients in with their password.
